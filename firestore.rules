@@ -1,0 +1,435 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isOfficial() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in [
+          'Security', 'Medical', 'Maintenance', 'IT Security', 'Administrator', 'Faculty'
+        ];
+    }
+
+    function isCampusAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Administrator';
+    }
+
+    // --- VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 30 &&
+             data.role in ['Student', 'Faculty', 'Security', 'Medical', 'Maintenance', 'IT Security', 'Administrator'] &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 60 &&
+             data.accountVerified is bool &&
+             (!('campusId' in data) || (data.campusId is string && data.campusId.size() <= 40)) &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             (!('avatarColorHex' in data) || (data.avatarColorHex is string && data.avatarColorHex.size() <= 16)) &&
+             (!('avatarIcon' in data) || (data.avatarIcon is string && data.avatarIcon.size() <= 30)) &&
+             (!('themeMode' in data) || data.themeMode in ['system', 'dark', 'light']) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPrivateInfo(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('recoveryEmail' in data) || (data.recoveryEmail is string && data.recoveryEmail.size() <= 120)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             (!('verificationCode' in data) || (data.verificationCode is string && data.verificationCode.size() <= 64)) &&
+             (!('recoveryRequestedAt' in data) || (data.recoveryRequestedAt is timestamp && data.recoveryRequestedAt <= request.time)) &&
+             (!('notifyIncidents' in data) || data.notifyIncidents is bool) &&
+             (!('notifyAlarms' in data) || data.notifyAlarms is bool) &&
+             (!('sharePreciseGps' in data) || data.sharePreciseGps is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAlarm(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.hour is int && data.hour >= 0 && data.hour <= 23 &&
+             data.minute is int && data.minute >= 0 && data.minute <= 59 &&
+             data.enabled is bool &&
+             data.repeatDays is list && data.repeatDays.size() <= 7 && (data.repeatDays.size() == 0 || data.repeatDays[0] is string) &&
+             data.soundId is string && data.soundId.size() >= 1 && data.soundId.size() <= 60 &&
+             data.soundLabel is string && data.soundLabel.size() >= 1 && data.soundLabel.size() <= 80 &&
+             (!('soundUri' in data) || (data.soundUri is string && data.soundUri.size() <= 500)) &&
+             data.vibrate is bool &&
+             data.alarmType in ['Safety Check-In', 'Shift Alert', 'Curfew Reminder', 'Emergency Drill', 'Custom'] &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidIncident(data) {
+      return data.incidentCode is string && data.incidentCode.size() >= 3 && data.incidentCode.size() <= 30 &&
+             data.reporterId is string && data.reporterId.size() <= 128 &&
+             data.reporterName is string && data.reporterName.size() <= 60 &&
+             data.reporterRole is string && data.reporterRole.size() <= 40 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 140 &&
+             data.description is string && data.description.size() >= 2 && data.description.size() <= 2000 &&
+             data.category is string && data.category.size() <= 60 &&
+             data.severity in ['Low', 'Moderate', 'High', 'Critical'] &&
+             data.status in [
+               'SUBMITTED', 'UNDER_VERIFICATION', 'VERIFIED', 'DEPARTMENTS_NOTIFIED',
+               'ACKNOWLEDGED', 'ASSIGNED', 'IN_PROGRESS', 'RESOLVED', 'CLOSED',
+               'REJECTED', 'DUPLICATE', 'NEEDS_MORE_INFORMATION', 'ESCALATED'
+             ] &&
+             data.visibility in ['campus', 'restricted'] &&
+             data.building is string && data.building.size() <= 80 &&
+             data.floor is string && data.floor.size() <= 40 &&
+             data.room is string && data.room.size() <= 60 &&
+             data.zone is string && data.zone.size() <= 80 &&
+             data.landmark is string && data.landmark.size() <= 120 &&
+             data.indoor is bool &&
+             data.locationSource is string && data.locationSource.size() <= 60 &&
+             data.evidenceCount is int && data.evidenceCount >= 0 && data.evidenceCount <= 20 &&
+             (!('latitude' in data) || data.latitude is number) &&
+             (!('longitude' in data) || data.longitude is number) &&
+             (!('accuracyMeters' in data) || data.accuracyMeters is number) &&
+             (!('nearestMedical' in data) || (data.nearestMedical is string && data.nearestMedical.size() <= 100)) &&
+             (!('nearestExit' in data) || (data.nearestExit is string && data.nearestExit.size() <= 100)) &&
+             (!('nearestSecurity' in data) || (data.nearestSecurity is string && data.nearestSecurity.size() <= 100)) &&
+             (!('nearestAssembly' in data) || (data.nearestAssembly is string && data.nearestAssembly.size() <= 100)) &&
+             (!('evidenceSummary' in data) || (data.evidenceSummary is string && data.evidenceSummary.size() <= 1000)) &&
+             (!('evidenceHash' in data) || (data.evidenceHash is string && data.evidenceHash.size() <= 128)) &&
+             (!('agent1Confidence' in data) || data.agent1Confidence is number) &&
+             (!('agent1Summary' in data) || (data.agent1Summary is string && data.agent1Summary.size() <= 1500)) &&
+             (!('agent2ActionsText' in data) || (data.agent2ActionsText is string && data.agent2ActionsText.size() <= 2000)) &&
+             (!('agent3NotificationBody' in data) || (data.agent3NotificationBody is string && data.agent3NotificationBody.size() <= 1500)) &&
+             (!('assignedDepartment' in data) || (data.assignedDepartment is string && data.assignedDepartment.size() <= 80)) &&
+             (!('verifiedByUid' in data) || (data.verifiedByUid is string && data.verifiedByUid.size() <= 128)) &&
+             (!('verifiedByName' in data) || (data.verifiedByName is string && data.verifiedByName.size() <= 60)) &&
+             (!('verifiedByRole' in data) || (data.verifiedByRole is string && data.verifiedByRole.size() <= 40)) &&
+             (!('verificationRemarks' in data) || (data.verificationRemarks is string && data.verificationRemarks.size() <= 500)) &&
+             (!('acknowledgedByName' in data) || (data.acknowledgedByName is string && data.acknowledgedByName.size() <= 60)) &&
+             (!('responderNotes' in data) || (data.responderNotes is string && data.responderNotes.size() <= 1000)) &&
+             (!('isDemo' in data) || data.isDemo is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTimelineEvent(data) {
+      return data.incidentId is string && data.incidentId.size() >= 1 && data.incidentId.size() <= 128 &&
+             data.reporterId is string && data.reporterId.size() >= 1 && data.reporterId.size() <= 128 &&
+             data.visibility in ['campus', 'restricted'] &&
+             data.actorId is string && data.actorId.size() >= 1 && data.actorId.size() <= 128 &&
+             data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 60 &&
+             data.actorRole is string && data.actorRole.size() >= 1 && data.actorRole.size() <= 40 &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.details is string && data.details.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidLandmark(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.building is string && data.building.size() <= 80 &&
+             data.floor is string && data.floor.size() <= 40 &&
+             data.notes is string && data.notes.size() <= 400 &&
+             (!('latitude' in data) || data.latitude is number) &&
+             (!('longitude' in data) || data.longitude is number) &&
+             data.mapX is number && data.mapY is number &&
+             data.visibility in ['campus', 'private'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSharedRoute(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 60 &&
+             data.routeName is string && data.routeName.size() >= 1 && data.routeName.size() <= 80 &&
+             data.shareCode is string && data.shareCode.size() >= 4 && data.shareCode.size() <= 24 &&
+             data.visibility in ['shared', 'private'] &&
+             data.pointsJson is string && data.pointsJson.size() <= 12000 &&
+             data.totalDistanceMeters is number &&
+             data.activeTracking is bool &&
+             (!('lastLat' in data) || data.lastLat is number) &&
+             (!('lastLng' in data) || data.lastLng is number) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.incidentId is string && data.incidentId.size() >= 1 && data.incidentId.size() <= 128 &&
+             data.incidentCode is string && data.incidentCode.size() >= 3 && data.incidentCode.size() <= 30 &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.severity in ['Low', 'Moderate', 'High', 'Critical'] &&
+             data.targetRole is string && data.targetRole.size() >= 1 && data.targetRole.size() <= 60 &&
+             data.visibility in ['campus', 'restricted'] &&
+             data.acknowledgedByIds is list && data.acknowledgedByIds.size() <= 50 && (data.acknowledgedByIds.size() == 0 || data.acknowledgedByIds[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- COLLECTIONS ---
+
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'username', 'role', 'department', 'accountVerified', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'username', 'role', 'department',
+                         'campusId', 'bio', 'avatarColorHex', 'avatarIcon', 'accountVerified',
+                         'themeMode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'username', 'role', 'department',
+                         'campusId', 'bio', 'avatarColorHex', 'avatarIcon', 'accountVerified',
+                         'themeMode', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /private/{docId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) && isValidId(docId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'email', 'recoveryEmail', 'phone', 'verificationCode',
+                           'recoveryRequestedAt', 'notifyIncidents', 'notifyAlarms',
+                           'sharePreciseGps', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPrivateInfo(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) && isValidId(docId) &&
+                         isValidPrivateInfo(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'email', 'recoveryEmail', 'phone', 'verificationCode',
+                           'recoveryRequestedAt', 'notifyIncidents', 'notifyAlarms',
+                           'sharePreciseGps', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(docId);
+      }
+
+      match /alarms/{alarmId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) && isValidId(alarmId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'hour', 'minute', 'enabled', 'repeatDays',
+                           'soundId', 'soundLabel', 'vibrate', 'alarmType', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'hour', 'minute', 'enabled', 'repeatDays',
+                           'soundId', 'soundLabel', 'soundUri', 'vibrate', 'alarmType', 'note',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAlarm(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) && isValidId(alarmId) &&
+                         isValidAlarm(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'hour', 'minute', 'enabled', 'repeatDays',
+                           'soundId', 'soundLabel', 'soundUri', 'vibrate', 'alarmType', 'note', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(alarmId);
+      }
+    }
+
+    match /incidents/{incidentId} {
+      allow get: if isSignedIn() && isValidId(incidentId) && (existing().visibility == 'campus' || existing().reporterId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.visibility == 'campus' || resource.data.reporterId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(incidentId) &&
+                       incoming().reporterId == request.auth.uid &&
+                       incoming().status == 'SUBMITTED' &&
+                       incoming().keys().hasAll([
+                         'incidentCode', 'reporterId', 'reporterName', 'reporterRole',
+                         'title', 'description', 'category', 'severity', 'status', 'visibility',
+                         'building', 'floor', 'room', 'zone', 'landmark', 'indoor',
+                         'locationSource', 'evidenceCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidIncident(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(incidentId) &&
+                       isValidIncident(incoming()) &&
+                       incoming().reporterId == existing().reporterId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (existing().status != 'CLOSED' || isCampusAdmin()) && (
+                         // Action 1: Reporter attaches 3-agent AI outputs without changing verification status
+                         (
+                           request.auth.uid == existing().reporterId &&
+                           existing().status == 'SUBMITTED' &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'agent1Category', 'agent1Severity', 'agent1Confidence', 'agent1Summary', 'agent1Status',
+                             'agent2Priority', 'agent2Department', 'agent2ActionsText', 'agent2Status',
+                             'agent3NotificationTitle', 'agent3NotificationBody', 'agent3Status',
+                             'updatedAt'
+                           ])
+                         ) ||
+                         // Action 2: Reporter supplies additional evidence / clarifications
+                         (
+                           request.auth.uid == existing().reporterId &&
+                           existing().status in ['SUBMITTED', 'NEEDS_MORE_INFORMATION'] &&
+                           incoming().status == 'SUBMITTED' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'title', 'description', 'evidenceCount', 'evidenceSummary', 'evidenceHash', 'status', 'updatedAt'
+                           ])
+                         ) ||
+                         // Action 3: Authorized official verification, dispatch, acknowledgement, response, resolution
+                         (
+                           isOfficial() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'severity', 'assignedDepartment', 'verifiedByUid', 'verifiedByName',
+                             'verifiedByRole', 'verificationRemarks', 'acknowledgedByName', 'responderNotes', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(incidentId) && (existing().reporterId == request.auth.uid || isCampusAdmin());
+
+      match /timeline/{eventId} {
+        allow get: if isSignedIn() && isValidId(incidentId) && isValidId(eventId) && (existing().visibility == 'campus' || existing().reporterId == request.auth.uid);
+        allow list: if isSignedIn() && (resource.data.visibility == 'campus' || resource.data.reporterId == request.auth.uid);
+        allow create: if isSignedIn() &&
+                         isValidId(incidentId) && isValidId(eventId) &&
+                         incoming().incidentId == incidentId &&
+                         incoming().actorId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'incidentId', 'reporterId', 'visibility', 'actorId',
+                           'actorName', 'actorRole', 'action', 'details', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'incidentId', 'reporterId', 'visibility', 'actorId',
+                           'actorName', 'actorRole', 'action', 'details', 'createdAt'
+                         ]) &&
+                         isValidTimelineEvent(incoming());
+      }
+    }
+
+    match /landmarks/{landmarkId} {
+      allow get: if isSignedIn() && isValidId(landmarkId) && (existing().visibility == 'campus' || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.visibility == 'campus' || resource.data.ownerId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(landmarkId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerName', 'name', 'category', 'building', 'floor',
+                         'notes', 'mapX', 'mapY', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerName', 'name', 'category', 'building', 'floor',
+                         'notes', 'latitude', 'longitude', 'mapX', 'mapY', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLandmark(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(landmarkId) &&
+                       existing().ownerId == request.auth.uid &&
+                       isValidLandmark(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'category', 'building', 'floor', 'notes', 'latitude', 'longitude',
+                         'mapX', 'mapY', 'visibility', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && isValidId(landmarkId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /shared_routes/{routeId} {
+      allow get: if isSignedIn() && isValidId(routeId) && (existing().visibility == 'shared' || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.visibility == 'shared' || resource.data.ownerId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(routeId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerName', 'routeName', 'shareCode', 'visibility',
+                         'pointsJson', 'totalDistanceMeters', 'activeTracking', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerName', 'routeName', 'shareCode', 'visibility',
+                         'pointsJson', 'totalDistanceMeters', 'activeTracking', 'lastLat', 'lastLng',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSharedRoute(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(routeId) &&
+                       existing().ownerId == request.auth.uid &&
+                       isValidSharedRoute(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'routeName', 'visibility', 'pointsJson', 'totalDistanceMeters',
+                         'activeTracking', 'lastLat', 'lastLng', 'updatedAt'
+                       ]);
+      allow delete: if isSignedIn() && isValidId(routeId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().visibility == 'campus' || existing().senderId == request.auth.uid);
+      allow list: if isSignedIn() && (resource.data.visibility == 'campus' || resource.data.senderId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       incoming().senderId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'incidentId', 'incidentCode', 'senderId', 'title', 'body',
+                         'category', 'severity', 'targetRole', 'visibility', 'acknowledgedByIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'incidentId', 'incidentCode', 'senderId', 'title', 'body',
+                         'category', 'severity', 'targetRole', 'visibility', 'acknowledgedByIds',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidNotification(incoming());
+      allow update: if isSignedIn() &&
+                       isValidId(notificationId) &&
+                       isValidNotification(incoming()) &&
+                       incoming().senderId == existing().senderId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['acknowledgedByIds', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(notificationId) && existing().senderId == request.auth.uid;
+    }
+  }
+}

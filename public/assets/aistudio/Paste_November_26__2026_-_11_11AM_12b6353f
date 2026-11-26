@@ -1,0 +1,1827 @@
+# MASTER DEVELOPMENT PROMPT — CAMPUSSHIELD AI
+## Native Android Multi-Agent Campus Safety, Incident Verification & Emergency Response System
+
+Act as a senior Android engineer, backend architect, AI/ML engineer, cybersecurity specialist, 3D interaction designer and product UI/UX designer.
+
+Your task is to design and develop a complete, functional application named **CampusShield AI**.
+
+This is a real software development project. Build the Android application, backend, database, AI-agent pipeline, APIs, media upload system, notification system, interactive campus map, and all essential screens.
+
+Do not stop at wireframes, static mockups, sample screens or a frontend prototype. Implement working functionality with proper architecture, validation, persistence, error handling and testing.
+
+---
+
+# 1. PROJECT OVERVIEW
+
+**Project name:** CampusShield AI  
+**Project type:** Native Android application  
+**Project domain:** Artificial Intelligence, Multi-Agent Systems, Campus Safety, Emergency Management and Cybersecurity.
+
+CampusShield AI is a multi-agent campus safety and incident response system designed to improve campus security by simplifying incident reporting, analyzing incidents, recommending appropriate responses, verifying evidence through authorized officials, and coordinating emergency communication.
+
+The system should allow students, faculty and university personnel to report incidents from their current location using text, photographs and video evidence.
+
+After submission:
+
+1. The first AI agent detects and classifies the incident.
+2. The second AI agent prepares an appropriate response plan.
+3. The third AI agent prepares and routes communication to relevant departments.
+4. Authorized officials review and verify the incident and its evidence.
+5. After verification, relevant officials and departments receive real push notifications.
+6. Response personnel acknowledge the notification, take appropriate action and update the incident status.
+7. The system maintains complete incident records, evidence, reports and audit logs.
+
+The application must distinguish between AI recommendations and decisions made by authorized human officials.
+
+## Main objective
+
+Develop a centralized, intelligent and secure campus incident management system that reduces reporting friction, improves incident visibility, supports faster coordination and maintains accountability throughout the emergency response process.
+
+## Original project objectives
+
+Preserve these objectives from the project report:
+
+- Accept incident reports through a simple user interface.
+- Identify incident categories and extract important details.
+- Recommend appropriate actions based on predefined rules.
+- Prepare notifications for relevant personnel.
+- Store incident records and track their status.
+- Maintain human supervision over critical decisions.
+
+Expand these objectives into a fully functional Android-based system without changing the core three-agent concept.
+
+---
+
+# 2. IMPORTANT PLATFORM REQUIREMENTS
+
+**The frontend MUST be a native Android application.**
+
+Do not create:
+
+- A website.
+- A web application.
+- A React web frontend.
+- An HTML/CSS/JavaScript dashboard.
+- A WebView-based substitute for the Android application.
+
+Use native Android development.
+
+### Android technology stack
+
+- Kotlin
+- Android Studio
+- Jetpack Compose
+- Material 3
+- MVVM architecture
+- Clean Architecture
+- Navigation Compose
+- Kotlin Coroutines and Flow
+- Hilt for dependency injection
+- Retrofit and OkHttp for API communication
+- Room for local Android SQLite persistence and offline caching
+- DataStore for preferences and session-related settings
+- CameraX for camera functionality
+- Android Photo Picker for existing media selection
+- Fused Location Provider for location capture
+- WorkManager for background uploads and retry operations
+- Firebase Cloud Messaging for Android push notifications
+- SceneView and Filament for native 3D rendering, where compatible
+- GLB/GLTF models for campus and 3D assets
+
+Use current stable, mutually compatible dependencies. Do not use deprecated Android APIs.
+
+### Backend technology stack
+
+- Python
+- FastAPI
+- Pydantic
+- SQLAlchemy
+- SQLite
+- Alembic for database migrations
+- REST APIs
+- WebSockets for real-time application updates
+- Firebase Admin SDK for push notifications
+- ReportLab for PDF report generation
+- Pytest for backend testing
+
+Use a modular backend architecture with clear separation between routes, services, models, schemas, repositories, agents, authentication, notifications and utilities.
+
+### Database requirement
+
+Use SQLite as the main backend database for this project.
+
+Use Room/SQLite for Android-side local persistence and offline functionality.
+
+Do not substitute Firebase Firestore, MongoDB or another database for the required SQLite database.
+
+Design database access through repositories and service layers so that migration to a more scalable database remains possible in the future.
+
+### Project structure
+
+Organize the project into two clearly separated modules:
+
+**A. Android application**
+- Native Android frontend
+- User authentication
+- Role-based screens
+- Incident reporting
+- Photo and video capture
+- Location services
+- 3D campus map
+- Push notifications
+- Incident tracking
+- Local database and offline support
+
+**B. Backend**
+- Authentication and authorization
+- SQLite database
+- Three-agent architecture
+- Incident processing
+- Evidence metadata management
+- Official verification
+- Notification routing
+- Response assignment
+- Reports and analytics
+- Audit logging
+
+Keep the Android app and backend independently maintainable.
+
+---
+
+# 3. ORIGINAL THREE-AGENT ARCHITECTURE
+
+Preserve exactly three primary AI agents and their sequential responsibilities.
+
+Do not replace them with one general AI assistant or unrelated independent agents.
+
+The agents must communicate through structured data contracts.
+
+## Agent 1 — Incident Detection and Classification
+
+**Responsibility:** Understand and classify submitted incidents.
+
+Inputs:
+
+- Incident description
+- Selected incident category, if supplied
+- Captured location
+- Building, floor, room and campus zone
+- Uploaded photographs
+- Video metadata and authorized evidence references
+- Submission timestamp
+- Relevant user-provided information
+
+Functions:
+
+1. Analyze the incident description.
+2. Identify the incident category.
+3. Extract relevant details.
+4. Detect missing or ambiguous information.
+5. Estimate severity.
+6. Identify potential urgency.
+7. Flag suspicious, incomplete or contradictory reports for human review.
+8. Produce a structured output.
+
+Suggested incident categories:
+
+- Medical emergency
+- Fire or smoke
+- Theft
+- Physical violence
+- Harassment
+- Suspicious activity
+- Electrical hazard
+- Infrastructure damage
+- Laboratory accident
+- Chemical spill
+- Natural disaster
+- Cybersecurity incident
+- Network or IT failure
+- Other campus safety concern
+
+Keep severity separate from model confidence.
+
+Suggested severity levels:
+
+- Low
+- Moderate
+- High
+- Critical
+
+The agent must not claim that a photograph or video proves an incident occurred. It may identify visible indicators and flag evidence for human review.
+
+**Output format:**
+
+```json
+{
+  "incident_id": "INC-0001",
+  "category": "Medical Emergency",
+  "severity": "Critical",
+  "confidence": 0.94,
+  "description": "A person appears to require medical assistance.",
+  "extracted_location": {
+    "building": "Academic Block",
+    "floor": "Ground Floor",
+    "zone": "Main Corridor"
+  },
+  "missing_information": [],
+  "requires_human_review": true,
+  "recommended_review_priority": "Immediate"
+}
+```
+
+The example is illustrative. Never hardcode its output for every incident.
+
+Implement rule-based classification first. An optional LLM integration can improve natural-language understanding, but it must be configurable, protected by validation and never required for basic operation.
+
+## Agent 2 — Response Planning
+
+**Responsibility:** Recommend appropriate actions after receiving Agent 1's structured output.
+
+Inputs:
+
+- Incident category
+- Severity
+- Location
+- Relevant evidence references
+- Predefined response guidelines
+- Available campus resources
+- Relevant department information
+
+Functions:
+
+1. Identify suitable response procedures.
+2. Retrieve applicable predefined safety guidelines.
+3. Generate a prioritized action plan.
+4. Identify the relevant response team.
+5. Identify required resources.
+6. Recommend nearest relevant campus facilities.
+7. Suggest safe routes and assembly areas where appropriate.
+8. Flag situations that require immediate human intervention.
+9. Explain why each recommended action is relevant.
+
+Example:
+
+For a medical emergency:
+
+- Alert the authorized medical response team after verification.
+- Identify the nearest medical facility.
+- Recommend contacting campus emergency services.
+- Provide basic precautionary instructions.
+- Advise the reporter to avoid unsafe intervention.
+
+For a fire:
+
+- Identify the affected building and zone.
+- Recommend activating the campus fire response procedure.
+- Identify nearby exits and assembly areas.
+- Recommend notifying campus security and the fire response team.
+- Provide appropriate evacuation guidance.
+
+For a cybersecurity incident:
+
+- Route the incident to IT Security.
+- Recommend preserving relevant logs and evidence.
+- Identify potentially affected systems.
+- Recommend containment and escalation according to approved procedures.
+
+**Important:** Emergency recommendations must be based on approved guidelines and should not invent medical, firefighting or hazardous-material procedures. High-risk action plans must be reviewed by qualified officials.
+
+**Output format:**
+
+```json
+{
+  "incident_id": "INC-0001",
+  "priority": "Critical",
+  "recommended_department": "Medical Response Team",
+  "recommended_actions": [
+    {
+      "step": 1,
+      "action": "Notify authorized medical personnel",
+      "priority": "Immediate",
+      "requires_human_approval": true
+    }
+  ],
+  "nearby_resources": [],
+  "escalation_required": true,
+  "human_review_required": true
+}
+```
+
+## Agent 3 — Communication and Coordination
+
+**Responsibility:** Prepare and coordinate communication using the outputs of the first two agents.
+
+Inputs:
+
+- Classified incident
+- Severity
+- Location
+- Response plan
+- Verification status
+- Department routing rules
+- Available response personnel
+
+Functions:
+
+1. Identify relevant campus departments.
+2. Prepare concise incident notifications.
+3. Route verified incidents to the appropriate personnel.
+4. Track notification delivery and acknowledgement.
+5. Support response assignments.
+6. Escalate unacknowledged critical incidents.
+7. Record communication events.
+8. Maintain the incident timeline.
+
+Example notification:
+
+"CRITICAL MEDICAL INCIDENT — Incident INC-0001. Location: Academic Block, Ground Floor, Main Corridor. Authorized medical response team: please review and acknowledge the incident."
+
+This agent must prepare notifications during processing, but actual official emergency notifications must follow the verification and authorization rules described later.
+
+### Sequential execution
+
+The workflow must remain:
+
+**Incident Submission → Agent 1 → Agent 2 → Agent 3 → Official Verification → Authorized Notifications → Response Tracking**
+
+All agent executions must be recorded with:
+
+- Agent name
+- Input reference
+- Structured output
+- Execution timestamp
+- Processing duration
+- Success or failure status
+- Error details, if any
+- Model or rule version
+
+Do not expose private chain-of-thought. Store concise explanations, decisions, evidence references and outputs instead.
+
+---
+
+# 4. ON-THE-SPOT INCIDENT REPORTING
+
+This is one of the most important features.
+
+A user must be able to report an incident immediately from the location where it is happening.
+
+Create a prominent **Report Incident** button on the home screen.
+
+The reporting workflow must be simple and fast.
+
+## Incident submission form
+
+Include:
+
+- Incident title
+- Incident category
+- Incident description
+- Severity, if the reporter can identify it
+- Current location
+- Building
+- Floor
+- Room or area
+- Nearby landmark
+- Date and time
+- Optional additional information
+- Photograph attachments
+- Video attachments
+
+Allow the user to submit with partial information when safe and appropriate. Do not make nonessential fields mandatory during emergencies.
+
+## Direct camera capture
+
+Implement native camera functionality using CameraX.
+
+Allow users to:
+
+- Capture photographs directly inside the application.
+- Record video directly inside the application.
+- Capture multiple photographs.
+- Record multiple short video clips.
+- Preview captured media.
+- Remove an attachment before submission.
+- Add a short description to each attachment.
+
+Also allow uploading existing photographs and videos through the Android Photo Picker.
+
+Support suitable image and video formats and configurable file-size limits.
+
+## Evidence metadata
+
+For each evidence file, record:
+
+- Unique evidence ID
+- Incident ID
+- Uploader ID
+- Original filename
+- MIME type
+- File size
+- Upload timestamp
+- Capture timestamp, when available
+- Location metadata, when available
+- SHA-256 file hash
+- Upload status
+- Verification status
+- Storage reference
+
+Preserve original files. Do not silently edit or compress the original evidence.
+
+If a preview or optimized copy is generated, retain a clear distinction between the original and derived file.
+
+Generate a SHA-256 hash after upload to help identify changes to stored evidence.
+
+Do not claim that a hash proves when, where or by whom a photograph was taken.
+
+## Evidence privacy
+
+- Encrypt evidence transfers using HTTPS.
+- Restrict evidence access through backend authorization.
+- Validate file type, size and content.
+- Prevent path traversal and malicious file uploads.
+- Store evidence files securely outside public application directories.
+- Store file metadata and secure references in SQLite.
+- Provide authorized evidence viewing and download functionality.
+- Log evidence access and verification actions.
+- Do not expose private evidence through public URLs.
+
+---
+
+# 5. LOCATION INTELLIGENCE
+
+Location must be much more useful than simply displaying GPS latitude and longitude.
+
+Implement a location intelligence module.
+
+## Location parameters
+
+Capture and store, where available:
+
+1. Latitude
+2. Longitude
+3. GPS accuracy in metres
+4. Location capture timestamp
+5. Location source
+6. Altitude, where available
+7. Bearing, where available
+8. Speed, where relevant
+9. Building identifier
+10. Building name
+11. Floor
+12. Room number
+13. Campus zone
+14. Nearby landmark
+15. Indoor or outdoor classification
+16. Manually confirmed location
+17. Nearest campus entrance
+18. Nearest emergency exit
+19. Nearest medical facility
+20. Nearest security office
+21. Nearest assembly area
+22. Relevant nearby emergency resources
+23. Location confidence or quality indicator
+
+Not all parameters will be available on every Android device. Store missing values as unavailable rather than inventing them.
+
+## Indoor positioning
+
+Ordinary GPS may not work accurately inside university buildings.
+
+Support future or optional indoor positioning through:
+
+- QR codes installed in buildings or rooms
+- Bluetooth Low Energy beacons
+- Wi-Fi fingerprinting
+- Manual floor and room selection
+
+Do not claim indoor positioning is available unless the relevant infrastructure is installed and configured.
+
+## Location confirmation
+
+Show the detected location to the user before final submission.
+
+Allow users to:
+
+- Confirm the detected location.
+- Select a building manually.
+- Select a floor.
+- Select a room or campus zone.
+- Adjust the location pin where appropriate.
+
+Clearly label the source and accuracy of location information.
+
+Do not implement continuous background location tracking as a default feature. Capture the incident location with explicit permission and use additional tracking only with a clear purpose and explicit consent.
+
+---
+
+# 6. OFFICIAL VERIFICATION SYSTEM
+
+The system must distinguish between an incident being reported and an incident being officially verified.
+
+AI classification alone must never count as official verification.
+
+## Verification workflow
+
+Immediately after submission:
+
+1. Generate a unique incident ID.
+2. Save the report and evidence metadata.
+3. Run the three-agent sequential workflow.
+4. Create a preliminary response recommendation.
+5. Route the case to the authorized verification official or team.
+6. Display the report and evidence in the official verification dashboard.
+
+The report should initially have the status:
+
+`SUBMITTED — AWAITING VERIFICATION`
+
+Authorized officials should be able to:
+
+- View incident details.
+- View uploaded photographs.
+- Play uploaded videos.
+- View location and campus map.
+- Review the three agents' outputs.
+- Review the recommended action plan.
+- Verify the incident.
+- Reject the report with a reason.
+- Request additional information.
+- Mark the incident as a duplicate.
+- Escalate the incident.
+- Add verification remarks.
+
+Record:
+
+- Verifying official ID
+- Official role
+- Verification decision
+- Decision timestamp
+- Remarks
+- Incident ID
+- Relevant evidence references
+
+All decisions must be recorded in an audit log.
+
+## Verification priority
+
+Provide a configurable priority queue so that critical incidents appear prominently.
+
+Critical incidents must not disappear behind low-priority reports.
+
+Create an escalation procedure for cases where verification is delayed.
+
+The system must display pending verification clearly and must never falsely claim that an incident is verified.
+
+---
+
+# 7. INSTANT NOTIFICATIONS AFTER VERIFICATION
+
+After an authorized official verifies an incident, the system must automatically notify the relevant departments and officials.
+
+This is a core requirement.
+
+Do not implement notifications as merely simulated messages.
+
+Use real Android push notification infrastructure through Firebase Cloud Messaging.
+
+Use WebSockets for live updates when users are connected to the application.
+
+Maintain persistent in-app notifications.
+
+## Department routing examples
+
+| Incident category | Departments to notify |
+|---|---|
+| Medical emergency | Medical Team, Security |
+| Fire or smoke | Fire/Safety Team, Security, Administration |
+| Theft | Campus Security, Administration |
+| Violence | Campus Security, Administration |
+| Harassment | Authorized Security/Student Support Officials |
+| Electrical hazard | Maintenance, Electrical Team, Security |
+| Infrastructure damage | Maintenance, Administration |
+| Cybersecurity incident | IT Security Team, Relevant IT Officials |
+| Network failure | IT Support Team |
+
+Routing must be configurable through the database and administrative settings.
+
+Do not hardcode department assignments in multiple places.
+
+## Notification content
+
+Every notification should contain:
+
+- Incident ID
+- Incident category
+- Severity
+- Location
+- Short incident description
+- Verification status
+- Submission or verification time
+- Secure deep link to incident details
+- Acknowledgement action, where supported
+
+## Notification delivery and acknowledgement
+
+Track:
+
+- Notification created
+- Notification queued
+- Notification sent
+- Delivery status, when available
+- Notification opened, when available
+- Official acknowledgement
+- Response assignment
+- Response start
+- Resolution
+
+If the primary response team does not acknowledge a critical notification within a configurable time, escalate to the backup official or department.
+
+Do not mark a notification as delivered merely because the backend created it.
+
+Handle offline devices, invalid tokens, retries, duplicate events and delivery failures.
+
+The app must clearly distinguish between:
+
+- Notification prepared
+- Notification sent
+- Delivery confirmed, when available
+- Notification acknowledged
+- Responder assigned
+- Action started
+
+Use the word "instant" to describe the intended rapid workflow, not as a guarantee of network delivery or physical response time.
+
+---
+
+# 8. SAFETY INSTRUCTIONS AND RESPONSE PLANS
+
+Before official verification, show appropriate precautionary guidance to the reporter.
+
+After verification, show the approved response plan to the relevant officials and responders.
+
+Examples:
+
+**Medical emergency**
+- Contact authorized medical personnel.
+- Display the nearest medical facility.
+- Provide appropriate basic precautionary instructions.
+- Avoid recommending unqualified medical treatment.
+
+**Fire**
+- Display relevant evacuation guidance.
+- Show nearby exits and assembly areas.
+- Notify the authorized fire/safety response team after verification.
+
+**Theft or suspicious activity**
+- Encourage the reporter to maintain a safe distance.
+- Preserve relevant evidence.
+- Route the incident to campus security.
+
+**Cybersecurity**
+- Preserve relevant logs and evidence.
+- Notify IT Security.
+- Follow approved containment procedures.
+
+Do not provide unsafe instructions or encourage users to confront suspects, enter dangerous areas or handle hazardous materials.
+
+Make safety instructions dependent on the incident category and approved institutional guidelines.
+
+---
+
+# 9. SINGLE AND UNIFIED ANDROID APPLICATION
+
+Create one unified Android application with role-based dashboards.
+
+Do not create separate applications for students, faculty, security or administrators.
+
+The application must show different features according to the authenticated user's permissions.
+
+## Roles
+
+### 1. Student
+
+- Home dashboard
+- Report incident
+- Capture and upload evidence
+- Share incident location
+- Track submitted incidents
+- View permitted notifications
+- View safety guidance
+- View personal incident history
+- Receive updates on submitted reports
+
+### 2. Faculty
+
+- All relevant student reporting features
+- Report incidents
+- View assigned reports where authorized
+- Submit additional evidence
+- Track department-related incidents
+- Receive relevant notifications
+
+### 3. Security Personnel
+
+- Security dashboard
+- View assigned verified incidents
+- View incident location
+- Review authorized evidence
+- Acknowledge notifications
+- Accept or reject assignments with remarks
+- Update response progress
+- Add response notes
+- Escalate incidents
+- Mark incidents resolved, subject to permissions
+
+### 4. Medical Team
+
+- Medical response dashboard
+- View assigned medical emergencies
+- See incident location
+- Review authorized information
+- Acknowledge and accept assignments
+- Update response status
+- Record response notes
+
+### 5. Maintenance Team
+
+- Electrical and infrastructure incidents
+- Assigned maintenance tasks
+- Location and evidence
+- Acknowledgement
+- Resolution updates
+
+### 6. IT Security Team
+
+- Cybersecurity incident dashboard
+- Security incident reports
+- Authorized evidence and logs
+- Incident classification
+- Assignment and escalation
+- Containment progress
+- Resolution records
+
+### 7. Administrator
+
+- Overall campus safety dashboard
+- User and role management
+- Department management
+- Incident overview
+- Verification management
+- Assignment management
+- Escalation configuration
+- Notification monitoring
+- Audit logs
+- Reports and analytics
+- Campus map configuration
+- Emergency resource management
+- Response guideline management
+
+Enforce role-based access control on the backend. Hiding a button in the Android UI is not sufficient authorization.
+
+---
+
+# 10. PREMIUM UI/UX DESIGN — USTA.AGENCY AS CREATIVE REFERENCE
+
+Study the design direction of:
+
+https://usta.agency/
+
+Use it as creative inspiration for the visual quality and interaction design.
+
+The reference should influence:
+
+- Bold creative direction
+- Immersive visual composition
+- Sophisticated motion design
+- Premium typography
+- Strong visual hierarchy
+- 3D elements
+- Depth and layering
+- Refined transitions
+- High-quality visual storytelling
+- Technology-driven design
+
+Do not copy USTA's branding, assets, layouts or website.
+
+Translate its creative approach into a practical Android mobile application.
+
+The result should feel like a premium, futuristic safety technology product rather than a generic college management application.
+
+## Visual identity
+
+**Product personality:**
+- Futuristic
+- Intelligent
+- Secure
+- Premium
+- Minimal
+- Professional
+- Trustworthy
+- Calm under pressure
+
+**Main visual motif:** A sophisticated digital security shield.
+
+Use the shield as a recurring identity element throughout the application.
+
+Create a custom shield mark or logo with a subtle dimensional appearance.
+
+## Color system
+
+Design both dark mode and light mode.
+
+### Dark theme
+
+Suggested palette:
+
+- Background: Deep midnight navy
+- Secondary background: Dark graphite
+- Surface: Charcoal
+- Primary accent: Electric cyan
+- Secondary accent: Teal
+- Highlight: Soft violet
+- Success: Muted green
+- Warning: Amber
+- Critical: Controlled red
+
+### Light theme
+
+Suggested palette:
+
+- Background: Soft off-white
+- Surface: White
+- Primary text: Deep navy
+- Secondary text: Muted slate
+- Primary accent: Deep cyan/teal
+- Critical: Accessible red
+- Warning: Amber
+- Success: Green
+
+Use color consistently and ensure readable contrast.
+
+Do not use excessive neon effects, glowing borders, gradients or glassmorphism on every component.
+
+## Typography
+
+Use a modern, clean Android-compatible typeface.
+
+Use:
+- Strong display typography for major dashboard metrics.
+- Clear medium-weight headings.
+- Readable body text.
+- Compact metadata labels.
+- Tabular numbers for incident IDs, timestamps and analytics.
+
+Maintain proper text scaling and accessibility.
+
+## 3D elements and motion design
+
+Use high-quality 3D elements where they improve the experience.
+
+Examples:
+
+1. A central animated security shield on the splash screen.
+2. A subtle 3D shield rotation during application initialization.
+3. Three visually distinct AI agent representations.
+4. Animated agent-to-agent data flow.
+5. An interactive 3D university campus model.
+6. Animated incident location markers.
+7. Smooth transitions between dashboard sections.
+8. Subtle depth and parallax effects.
+9. Interactive emergency response status animations.
+
+The three agents should have different visual identities:
+
+- Agent 1: Scanning / detection visual.
+- Agent 2: Planning / route visualization.
+- Agent 3: Communication / connected network visualization.
+
+Animations must be smooth, purposeful and optimized for Android performance.
+
+Do not make emergency actions depend on animations.
+
+Provide a lightweight 2D fallback for lower-performance devices or when 3D assets fail to load.
+
+## Touch interactions
+
+Use native Android interactions:
+
+- Smooth scrolling
+- Press feedback
+- Haptic feedback for important actions
+- Expandable cards
+- Swipeable incident cards where appropriate
+- Bottom navigation
+- Contextual menus
+- Interactive campus map gestures
+- Pinch-to-zoom
+- Tap-to-view markers
+- Accessible dialogs and bottom sheets
+
+Avoid hiding important actions behind gestures.
+
+## Overall design quality
+
+Do not use a generic template dashboard.
+
+Avoid:
+- Excessive card grids
+- Random gradients
+- Oversized icons
+- Unnecessary decorative charts
+- Too many colors
+- Tiny text
+- Cluttered navigation
+- Unnecessary animations
+- Fake data presented as real data
+
+Every screen must have a consistent design system.
+
+---
+
+# 11. REQUIRED ANDROID SCREENS
+
+Implement all the following screens.
+
+## A. Splash Screen
+
+- Animated CampusShield AI identity.
+- Central 3D security shield.
+- Subtle particle or scanning animation.
+- Smooth transition to authentication.
+
+## B. Onboarding
+
+Explain:
+
+- Campus incident reporting
+- Location sharing
+- Photo and video evidence
+- Verification process
+- Emergency notification workflow
+- Privacy and permissions
+
+Ask for permissions only when needed.
+
+## C. Authentication
+
+- Login
+- Registration, if enabled by administrator
+- Forgot password
+- Session management
+- Role-based navigation
+- Secure logout
+
+Use a backend-authenticated account system.
+
+## D. Home Dashboard
+
+Create a premium role-specific dashboard.
+
+Show relevant elements:
+
+- Greeting
+- User role
+- Security shield visual
+- Report Incident button
+- Current campus safety status
+- Recent incident updates
+- Relevant notifications
+- Active incidents, if authorized
+- Quick actions
+- Campus map preview
+
+Do not expose sensitive campus incident information to unauthorized users.
+
+## E. Report Incident
+
+Include:
+
+- Incident description
+- Category selection
+- Location selection
+- Camera capture
+- Video recording
+- Photo and video attachments
+- Evidence preview
+- Additional details
+- Submit button
+
+Show a clear submission confirmation with incident ID.
+
+## F. AI Processing Screen
+
+Show the three agents processing the incident sequentially.
+
+Display:
+
+1. Incident Detection and Classification
+2. Response Planning
+3. Communication and Coordination
+
+Show real backend execution status.
+
+Possible states:
+
+- Pending
+- Processing
+- Completed
+- Failed
+- Requires review
+
+Do not animate an agent as completed if it has not actually completed.
+
+## G. Incident Details
+
+Show:
+
+- Incident ID
+- Category
+- Severity
+- Description
+- Location
+- Evidence gallery
+- AI-generated assessment
+- Recommended response
+- Verification status
+- Notification status
+- Assigned department, where permitted
+- Incident timeline
+
+## H. Verification Dashboard
+
+For authorized officials:
+
+- Pending verification queue
+- Severity-based sorting
+- Incident details
+- Photo/video viewer
+- Campus map
+- AI assessment
+- Approve/verify
+- Reject
+- Request more information
+- Escalate
+- Verification history
+
+## I. Department Dashboard
+
+For authorized responders:
+
+- Assigned incidents
+- Priority
+- Location
+- Evidence
+- Response plan
+- Acknowledge
+- Accept assignment
+- Update status
+- Add notes
+- Escalate
+- Mark resolved
+
+## J. Notifications Screen
+
+Include:
+
+- Unread notifications
+- Incident-related notifications
+- Department notifications
+- Notification timestamps
+- Acknowledgement status
+- Deep links to authorized incident details
+
+## K. Campus Map Screen
+
+A fully interactive 2D/3D campus map.
+
+Details are described in the next section.
+
+## L. Reports and Analytics
+
+For administrators:
+
+- Total incidents
+- Incident categories
+- Severity distribution
+- Verification statistics
+- Response assignment statistics
+- Average acknowledgement time
+- Resolution time
+- Department-wise workload
+- Monthly incident trends
+- PDF export
+
+## M. Profile and Settings
+
+- User profile
+- Role
+- Notification preferences
+- Dark/light mode
+- Privacy settings
+- Permissions
+- Security settings
+- Logout
+
+---
+
+# 12. INTERACTIVE 3D UNIVERSITY CAMPUS MAP
+
+Create a visually polished sample university campus map.
+
+The campus must be fictional and must not be presented as an actual university's verified layout.
+
+Create a structured sample campus containing buildings such as:
+
+- Academic Block
+- Administration Block
+- Library
+- Computer Science Block
+- Engineering Laboratories
+- Auditorium
+- Cafeteria
+- Hostel
+- Sports Complex
+- Medical Centre
+- Security Office
+
+Give each building:
+
+- Unique building ID
+- Name
+- Coordinates or map position
+- Floors
+- Rooms
+- Campus zone
+- Available facilities
+- Emergency resources
+- Entrances and exits
+
+## 3D map requirements
+
+- Render a sample 3D campus environment.
+- Allow users to rotate the campus.
+- Allow pinch-to-zoom.
+- Allow users to select buildings.
+- Show building names.
+- Show incident markers.
+- Show emergency resources.
+- Show medical facilities.
+- Show security offices.
+- Show fire exits.
+- Show assembly points.
+- Display incident severity through clear visual markers.
+- Allow authorized officials to navigate from an incident to its location.
+
+## Incident markers
+
+Use distinct markers for:
+
+- Medical emergency
+- Fire
+- Theft
+- Violence
+- Electrical hazard
+- Cybersecurity incident
+- Infrastructure damage
+
+Show only information permitted by the user's role.
+
+Tapping a marker should open an incident preview with the permitted details.
+
+## Location visualization
+
+Show:
+
+- Reported location
+- GPS accuracy indicator
+- Building and floor
+- Nearby landmarks
+- Nearest relevant emergency resources
+
+Where indoor positioning is unavailable, allow manual building/floor selection and clearly show that the location is approximate.
+
+## Technical fallback
+
+If a full 3D model is unavailable or causes performance issues, implement a functional 2D interactive map with the same campus data model.
+
+Do not allow missing 3D assets to prevent the application from working.
+
+---
+
+# 13. INCIDENT LIFECYCLE AND WORKFLOW
+
+Implement a proper incident state machine.
+
+Recommended lifecycle:
+
+`SUBMITTED → UNDER_VERIFICATION → VERIFIED → DEPARTMENTS_NOTIFIED → ACKNOWLEDGED → ASSIGNED → IN_PROGRESS → RESOLVED → CLOSED`
+
+Additional states:
+
+- REJECTED
+- DUPLICATE
+- NEEDS_MORE_INFORMATION
+- ESCALATED
+- NOTIFICATION_FAILED
+
+Only authorized roles may perform permitted transitions.
+
+Every state transition must be validated by the backend.
+
+Record:
+
+- Previous status
+- New status
+- User who changed it
+- Timestamp
+- Reason or remarks
+- Related notification or assignment
+
+Do not allow arbitrary status updates from the Android client.
+
+---
+
+# 14. BACKEND REST API DESIGN
+
+Implement functional REST APIs with validation, authorization and structured responses.
+
+Suggested endpoints:
+
+## Authentication
+
+- POST `/api/auth/register`
+- POST `/api/auth/login`
+- POST `/api/auth/refresh`
+- POST `/api/auth/logout`
+- GET `/api/auth/me`
+
+## Users and Roles
+
+- GET `/api/users`
+- GET `/api/users/{id}`
+- POST `/api/users`
+- PATCH `/api/users/{id}`
+- GET `/api/roles`
+- GET `/api/departments`
+
+## Incidents
+
+- POST `/api/incidents`
+- GET `/api/incidents`
+- GET `/api/incidents/{id}`
+- PATCH `/api/incidents/{id}`
+- POST `/api/incidents/{id}/verify`
+- POST `/api/incidents/{id}/reject`
+- POST `/api/incidents/{id}/request-information`
+- POST `/api/incidents/{id}/escalate`
+- POST `/api/incidents/{id}/assign`
+- POST `/api/incidents/{id}/resolve`
+- GET `/api/incidents/{id}/timeline`
+
+## Evidence
+
+- POST `/api/incidents/{id}/evidence`
+- GET `/api/incidents/{id}/evidence`
+- GET `/api/evidence/{id}`
+- DELETE `/api/evidence/{id}`
+
+Evidence deletion must be restricted and audited. Preserve original evidence when retention or investigation requirements apply.
+
+## AI Agents
+
+- POST `/api/agents/process/{incident_id}`
+- GET `/api/agents/executions/{incident_id}`
+- GET `/api/agents/executions/{execution_id}`
+
+## Campus
+
+- GET `/api/campus/buildings`
+- GET `/api/campus/buildings/{id}`
+- GET `/api/campus/resources`
+- GET `/api/campus/map`
+
+## Notifications
+
+- GET `/api/notifications`
+- POST `/api/notifications/register-device`
+- POST `/api/notifications/{id}/acknowledge`
+- GET `/api/notifications/{id}`
+
+## Reports
+
+- GET `/api/reports/summary`
+- GET `/api/reports/incidents`
+- GET `/api/reports/export/pdf`
+
+## Audit
+
+- GET `/api/audit`
+- GET `/api/audit/incidents/{id}`
+
+These are suggested routes. Implement the complete functionality behind every route that is included in the application.
+
+Use pagination, filtering, sorting, request validation, consistent error responses and appropriate HTTP status codes.
+
+Document APIs using FastAPI OpenAPI/Swagger.
+
+---
+
+# 15. SQLITE DATABASE DESIGN
+
+Create a normalized relational database.
+
+Suggested tables:
+
+1. users
+2. roles
+3. permissions
+4. user_roles
+5. departments
+6. incidents
+7. incident_locations
+8. incident_evidence
+9. agent_executions
+10. agent_results
+11. action_plans
+12. action_plan_steps
+13. response_guidelines
+14. response_teams
+15. assignments
+16. notifications
+17. notification_recipients
+18. device_tokens
+19. incident_timeline
+20. audit_logs
+21. campus_buildings
+22. campus_floors
+23. campus_rooms
+24. campus_zones
+25. emergency_resources
+26. escalation_policies
+27. generated_reports
+
+Use:
+
+- Primary keys
+- Foreign keys
+- Unique constraints
+- Appropriate indexes
+- Timestamps
+- Database transactions
+- Referential integrity
+
+Use SQLAlchemy models and Alembic migrations.
+
+Evidence binaries should not be stored directly as large SQLite BLOBs by default. Store files in secure application storage or configured object storage and maintain their metadata and secure storage references in SQLite.
+
+---
+
+# 16. CYBERSECURITY REQUIREMENTS
+
+CampusShield AI handles personal information, campus locations, incident descriptions, photographs, videos and potentially sensitive emergency information.
+
+Security must be part of the architecture.
+
+Implement:
+
+- Argon2id password hashing.
+- Short-lived access tokens.
+- Secure refresh token rotation.
+- Backend-enforced role-based access control.
+- Object-level authorization.
+- Input validation.
+- SQL injection protection through parameterized ORM queries.
+- Rate limiting.
+- Secure session handling.
+- HTTPS for production.
+- Secure Android token storage.
+- Restricted evidence access.
+- File type and content validation.
+- Upload size limits.
+- Protection against IDOR.
+- Protection against privilege escalation.
+- Audit logging.
+- Secure error handling.
+- No hardcoded API keys or passwords.
+- No sensitive data in application logs.
+- Least-privilege access.
+
+Follow relevant security guidance:
+
+- OWASP Mobile Application Security Verification Standard (MASVS).
+- OWASP Application Security Verification Standard (ASVS).
+- OWASP API Security Top 10.
+- NIST Cybersecurity Framework 2.0.
+- NIST SP 800-61 Revision 3.
+- ISO 22320:2018 for emergency management and incident response principles.
+
+Treat uploaded photographs, videos, descriptions and external content as untrusted input.
+
+Never execute uploaded content or trust instructions embedded inside it.
+
+Do not expose private incident data through unrestricted APIs.
+
+---
+
+# 17. OFFLINE FUNCTIONALITY AND RELIABILITY
+
+Campus networks and mobile connectivity may be unreliable.
+
+Implement:
+
+- Local incident drafts.
+- Local pending submission queue.
+- Room database persistence.
+- Upload retry using WorkManager.
+- Network availability detection.
+- Upload progress.
+- Retry and cancellation controls.
+- Duplicate submission protection.
+- Idempotency for critical requests.
+- Clear offline and synchronization indicators.
+
+If the user submits a report without internet access:
+
+1. Save it locally.
+2. Show that it is saved as a pending submission.
+3. Retry submission when connectivity returns.
+4. Upload associated evidence.
+5. Update the incident with its backend-generated ID.
+6. Show the confirmed submission status.
+
+Never claim that an offline report has already reached campus officials.
+
+---
+
+# 18. REPORT GENERATION AND AUDITABILITY
+
+Generate structured incident reports in PDF format.
+
+A report should contain:
+
+- CampusShield AI branding
+- Incident ID
+- Incident category
+- Severity
+- Description
+- Reported location
+- Submission timestamp
+- Verification information
+- Authorized evidence references
+- AI agent results
+- Recommended response plan
+- Assigned departments
+- Notification and acknowledgement history
+- Response timeline
+- Resolution details
+
+Allow authorized administrators to export reports.
+
+Maintain an audit trail for:
+
+- Login and authentication events
+- Incident creation
+- Evidence upload
+- Evidence viewing
+- Verification decisions
+- Status changes
+- Department assignment
+- Notifications
+- Acknowledgements
+- Escalations
+- Report generation
+- Administrative changes
+
+Restrict access to audit records.
+
+Use tamper-evident logging techniques where practical. Do not claim that ordinary database records are immutable.
+
+---
+
+# 19. LITERATURE REVIEW AND RESEARCH FOUNDATION
+
+Include a proper research and literature review in the project documentation.
+
+Use genuine, verifiable academic sources.
+
+Do not fabricate journal articles, author names, publication dates, DOIs or research findings.
+
+Use the following research as a starting point:
+
+1. Cain, L., Herovic, E. and Wombacher, K. (2021). "You Are Here": Assessing the Inclusion of Maps in a Campus Emergency Alert System. *Journal of Contingencies and Crisis Management*, 29, 332–340. DOI: https://doi.org/10.1111/1468-5973.12358
+
+2. Hites, L.S. et al. (2013). A Geospatial Mixed Methods Approach to Assessing Campus Safety. *Evaluation Review*, 37(5), 347–369. DOI: https://doi.org/10.1177/0193841X13509815
+
+3. Liu, K., Warade, N., Pai, T. and Gupta, K. (2018). Location-aware smart campus security application. *IEEE SmartWorld Conference Proceedings*. DOI: https://doi.org/10.1109/UIC-ATC.2017.8397588
+
+4. Huang, Y., White, C., Xia, H. and Wang, Y. (2017). A computational cognitive modeling approach to understand and design mobile crowdsourcing for campus safety reporting. *International Journal of Human-Computer Studies*. DOI: https://doi.org/10.1016/j.ijhcs.2016.11.003
+
+5. Salazar Cazco et al. (2025). Optimization of Emergency Notification Processes in University Campuses Through Multiplatform Mobile Applications: A Case Study. *Computers*, 14(11), 453. DOI: https://doi.org/10.3390/computers14110453
+
+6. Hashemipour, M., Stuban, S. and Dever, J. (2018). A disaster multiagent coordination simulation system to evaluate the design of a first-response team. *Systems Engineering*, 21(4), 322–344. DOI: https://doi.org/10.1002/sys.21437
+
+7. Jennings, N.R. (2000). On Agent-Based Software Engineering. *Artificial Intelligence*, 117(2), 277–296. DOI: https://doi.org/10.1016/S0004-3702(99)00107-1
+
+Use these references to explain:
+
+- Campus safety reporting
+- Geospatial incident awareness
+- Location-aware campus applications
+- Emergency notification systems
+- Multi-agent coordination
+- Human-computer interaction in safety applications
+- Human supervision in emergency response
+
+For each paper, verify the bibliographic details and summarize its actual contribution.
+
+Clearly distinguish previous research from the features proposed in CampusShield AI.
+
+Do not claim that this project is the first of its kind or has proven superior performance without evidence.
+
+---
+
+# 20. TESTING AND EVALUATION
+
+Implement unit tests, integration tests and Android UI tests.
+
+Test the complete incident lifecycle.
+
+## Functional test scenarios
+
+1. Student submits a medical emergency.
+2. Student submits a fire incident with a photograph.
+3. Student records and uploads a video.
+4. Student uploads multiple evidence files.
+5. Location permission is denied.
+6. GPS accuracy is poor.
+7. Indoor location is manually selected.
+8. Agent 1 classifies an incident.
+9. Agent 2 generates a response plan.
+10. Agent 3 routes a notification.
+11. An authorized official verifies an incident.
+12. A rejected incident does not trigger normal verified-response notifications.
+13. A critical verified incident triggers the configured department notifications.
+14. A department acknowledges a notification.
+15. An unacknowledged incident triggers escalation.
+16. A responder updates an incident to in progress.
+17. A responder resolves an incident.
+18. An administrator generates a PDF report.
+19. A user attempts unauthorized access to evidence.
+20. A user attempts to access another department's restricted incident.
+21. A network interruption occurs during evidence upload.
+22. An AI agent fails.
+23. Firebase notification delivery fails.
+24. The Android app is restarted during a pending upload.
+
+## Evaluation metrics
+
+Measure:
+
+- Incident classification accuracy
+- Precision
+- Recall
+- F1-score
+- Missing-information detection
+- Response recommendation quality
+- Official verification time
+- Notification sending and delivery status
+- Acknowledgement time
+- Assignment time
+- Resolution time
+- Evidence upload success rate
+- API response time
+- Offline synchronization success
+- Unauthorized access prevention
+- Application stability
+
+Use actual test results.
+
+Do not invent evaluation metrics or claim an accuracy percentage before testing.
+
+---
+
+# 21. DEMONSTRATION DATA
+
+Create fictional demonstration accounts and sample campus data.
+
+Use a fictional campus with clearly labeled sample buildings and resources.
+
+Create sample incidents covering:
+
+- Medical emergency
+- Fire
+- Theft
+- Electrical hazard
+- Cybersecurity incident
+
+Create demonstration users for:
+
+- Student
+- Faculty
+- Security
+- Medical
+- Maintenance
+- IT Security
+- Administrator
+
+Clearly label demo accounts and demo incidents.
+
+Do not mix sample records with real incidents without an explicit demo indicator.
+
+Never hardcode a successful notification, verification decision or response as if it were a real event.
+
+Provide an administrator-controlled way to reset demonstration data.
+
+---
+
+# 22. DEVELOPMENT AND IMPLEMENTATION PLAN
+
+Work in a structured sequence, but deliver the complete project.
+
+### Phase 1 — Project foundation
+
+- Inspect the existing Android Studio project.
+- Preserve useful existing files and configuration.
+- Establish the Kotlin Android application.
+- Configure dependencies.
+- Create the FastAPI backend.
+- Configure SQLite.
+- Set up database migrations.
+- Establish API communication.
+
+### Phase 2 — Authentication and roles
+
+- Implement login.
+- Implement session handling.
+- Implement user roles.
+- Implement backend authorization.
+- Build role-specific navigation.
+
+### Phase 3 — UI/UX
+
+- Implement design system.
+- Implement splash screen.
+- Implement onboarding.
+- Implement dashboard.
+- Implement dark and light modes.
+- Implement navigation and transitions.
+
+### Phase 4 — Incident reporting
+
+- Implement incident forms.
+- Implement CameraX.
+- Implement video recording.
+- Implement Photo Picker.
+- Implement evidence upload.
+- Implement location capture.
+- Implement location confirmation.
+- Implement local drafts.
+
+### Phase 5 — AI architecture
+
+- Implement Agent 1.
+- Implement Agent 2.
+- Implement Agent 3.
+- Implement structured agent communication.
+- Implement execution tracking.
+- Integrate all three agents sequentially.
+
+### Phase 6 — Verification and notification
+
+- Implement official verification dashboard.
+- Implement verification decisions.
+- Implement department routing.
+- Implement FCM.
+- Implement WebSocket updates.
+- Implement acknowledgement and escalation.
+
+### Phase 7 — Campus map
+
+- Implement campus data.
+- Implement 2D map fallback.
+- Implement 3D campus visualization.
+- Implement markers and location previews.
+- Implement emergency resource display.
+
+### Phase 8 — Reporting and security
+
+- Implement PDF generation.
+- Implement analytics.
+- Implement audit logs.
+- Implement access control.
+- Implement security validation.
+
+### Phase 9 — Testing and delivery
+
+- Run backend tests.
+- Run Android tests.
+- Fix compilation errors.
+- Fix runtime crashes.
+- Test on an Android emulator.
+- Test on a physical Android device where available.
+- Generate a working debug APK.
+- Document setup and execution.
+
+Do not stop after any single phase and wait for me to request the next one. Continue implementing the complete project, while resolving dependencies and errors as you go.
+
+---
+
+# 23. DEVELOPMENT RULES — VERY IMPORTANT
+
+Follow these rules throughout development:
+
+1. Build a native Android application only.
+2. Do not use a website as the frontend.
+3. Preserve the original three-agent architecture.
+4. Use SQLite as required.
+5. Implement actual backend functionality.
+6. Implement actual photo and video capture and upload.
+7. Implement actual location capture with appropriate permissions.
+8. Implement official verification before verified-response notifications.
+9. Implement real FCM integration, not simulated push notifications.
+10. Implement proper backend role authorization.
+11. Do not hardcode incident data into production screens.
+12. Do not use fake API responses as completed functionality.
+13. Do not present simulated features as real integrations.
+14. Do not expose private incident information.
+15. Do not sacrifice usability for 3D effects.
+16. Do not leave buttons without working actions.
+17. Do not leave major screens as placeholders.
+18. Do not ignore loading, error, empty and offline states.
+19. Do not create duplicate agent architectures.
+20. Do not fabricate research references or testing results.
+
+If a service requires external credentials, such as Firebase, provide the exact setup instructions and configuration points. Implement the integration correctly and clearly identify what still requires credentials.
+
+If the application cannot contact the backend, show a meaningful error or offline state. Never silently substitute fake success.
+
+---
+
+# 24. FINAL DELIVERABLES
+
+At completion, provide:
+
+1. Complete native Android Studio project.
+2. Complete FastAPI backend source code.
+3. SQLite database models and migrations.
+4. Three functional sequential AI agents.
+5. Camera and video capture.
+6. Evidence upload and secure storage.
+7. Location intelligence.
+8. Official verification workflow.
+9. Real Firebase push notification integration.
+10. Role-based dashboards.
+11. Interactive 2D/3D campus map.
+12. Incident timeline and status management.
+13. PDF incident report generation.
+14. Admin analytics.
+15. Audit logs.
+16. Automated tests.
+17. README with complete setup instructions.
+18. Backend installation and startup instructions.
+19. Android emulator and physical-device connection instructions.
+20. Firebase configuration instructions.
+21. Database initialization instructions.
+22. Working Android debug APK.
+
+The README must explain how to run the backend, configure the Android API base URL, initialize SQLite, configure Firebase, create demonstration users and launch the app.
+
+For Android emulator testing, account for the emulator's host-machine networking address. For physical devices, use the reachable development machine's LAN address. Do not hardcode `localhost` as the Android device's backend address.
+
+---
+
+# 25. FINAL PRODUCT EXPECTATION
+
+The final product should feel like a professionally engineered, premium campus safety platform.
+
+It should combine:
+
+- Native Android engineering
+- Multi-agent AI
+- Real-time incident reporting
+- On-the-spot photo and video evidence
+- Location intelligence
+- Human verification
+- Department-wise emergency coordination
+- Real push notifications
+- Interactive 3D campus visualization
+- Cybersecurity
+- Reliable data persistence
+- Professional reporting and analytics
+
+The UI should have the visual ambition and motion quality of a premium creative technology experience inspired by USTA Agency, while remaining intuitive, accessible and dependable during emergencies.
+
+The system must be useful in a real campus environment, not merely visually impressive.
+
+**Most important:** Prioritize a complete working incident lifecycle:
+
+`REPORT → CAPTURE EVIDENCE → SHARE LOCATION → THREE AI AGENTS → OFFICIAL VERIFICATION → DEPARTMENT NOTIFICATION → ACKNOWLEDGEMENT → RESPONSE → RESOLUTION`
+
+Build this lifecycle end to end before spending excessive time on decorative animations.
+
+Start by inspecting the existing Android Studio project and its files. Then establish the architecture and implement the application. Do not delete or overwrite useful existing work without inspecting it first.
+
+If any required feature cannot be completed because an external credential, physical infrastructure or service is missing, implement the appropriate integration point, provide a clearly labeled fallback and explain the exact remaining setup requirement.
+
+**Deliver a complete, secure, functional Android application—not just a design concept.**

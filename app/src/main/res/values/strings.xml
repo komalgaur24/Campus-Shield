@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">CampusShield AI</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_map">Live Map</string>
+    <string name="nav_alarms">Alarms</string>
+    <string name="nav_analytics">Reports</string>
+    <string name="nav_profile">Profile</string>
+    <string name="report_incident_cta">Report Incident</string>
+    <string name="sign_in_google">Sign in with Google</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "CampusShield AI",
+  "description": "Multi-agent campus safety, incident verification, alarm scheduling, and live route-sharing Android app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

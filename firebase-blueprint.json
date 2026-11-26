@@ -1,0 +1,239 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "CampusShield AI user role, department, and customization profile (non-PII).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string" },
+        "username": { "type": "string" },
+        "role": { "type": "string", "enum": ["Student", "Faculty", "Security", "Medical", "Maintenance", "IT Security", "Administrator"] },
+        "department": { "type": "string" },
+        "campusId": { "type": "string" },
+        "bio": { "type": "string" },
+        "avatarColorHex": { "type": "string" },
+        "avatarIcon": { "type": "string" },
+        "accountVerified": { "type": "boolean" },
+        "themeMode": { "type": "string", "enum": ["system", "dark", "light"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "username", "role", "department", "accountVerified", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-isolated PII, recovery email, verification link status, and notification preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "email": { "type": "string" },
+        "recoveryEmail": { "type": "string" },
+        "phone": { "type": "string" },
+        "verificationCode": { "type": "string" },
+        "recoveryRequestedAt": { "type": "string", "format": "date-time" },
+        "notifyIncidents": { "type": "boolean" },
+        "notifyAlarms": { "type": "boolean" },
+        "sharePreciseGps": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "createdAt", "updatedAt"]
+    },
+    "SafetyAlarm": {
+      "title": "SafetyAlarm",
+      "description": "User safety check-in or emergency drill alarm synced across devices.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "hour": { "type": "integer" },
+        "minute": { "type": "integer" },
+        "enabled": { "type": "boolean" },
+        "repeatDays": { "type": "array" },
+        "soundId": { "type": "string" },
+        "soundLabel": { "type": "string" },
+        "soundUri": { "type": "string" },
+        "vibrate": { "type": "boolean" },
+        "alarmType": { "type": "string", "enum": ["Safety Check-In", "Shift Alert", "Curfew Reminder", "Emergency Drill", "Custom"] },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "hour", "minute", "enabled", "repeatDays", "soundId", "soundLabel", "vibrate", "alarmType", "createdAt", "updatedAt"]
+    },
+    "Incident": {
+      "title": "Incident",
+      "description": "Campus safety incident with location intelligence, evidence hashes, 3-agent outputs, and verification workflow.",
+      "type": "object",
+      "properties": {
+        "incidentCode": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "reporterRole": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "severity": { "type": "string", "enum": ["Low", "Moderate", "High", "Critical"] },
+        "status": { "type": "string", "enum": ["SUBMITTED", "UNDER_VERIFICATION", "VERIFIED", "DEPARTMENTS_NOTIFIED", "ACKNOWLEDGED", "ASSIGNED", "IN_PROGRESS", "RESOLVED", "CLOSED", "REJECTED", "DUPLICATE", "NEEDS_MORE_INFORMATION", "ESCALATED"] },
+        "visibility": { "type": "string", "enum": ["campus", "restricted"] },
+        "building": { "type": "string" },
+        "floor": { "type": "string" },
+        "room": { "type": "string" },
+        "zone": { "type": "string" },
+        "landmark": { "type": "string" },
+        "indoor": { "type": "boolean" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "accuracyMeters": { "type": "number" },
+        "locationSource": { "type": "string" },
+        "nearestMedical": { "type": "string" },
+        "nearestExit": { "type": "string" },
+        "nearestSecurity": { "type": "string" },
+        "nearestAssembly": { "type": "string" },
+        "evidenceCount": { "type": "integer" },
+        "evidenceSummary": { "type": "string" },
+        "evidenceHash": { "type": "string" },
+        "agent1Category": { "type": "string" },
+        "agent1Severity": { "type": "string" },
+        "agent1Confidence": { "type": "number" },
+        "agent1Summary": { "type": "string" },
+        "agent1MissingInfo": { "type": "string" },
+        "agent1Status": { "type": "string" },
+        "agent2Priority": { "type": "string" },
+        "agent2Department": { "type": "string" },
+        "agent2ActionsText": { "type": "string" },
+        "agent2Precautions": { "type": "string" },
+        "agent2Status": { "type": "string" },
+        "agent3NotificationTitle": { "type": "string" },
+        "agent3NotificationBody": { "type": "string" },
+        "agent3TargetDepts": { "type": "string" },
+        "agent3Status": { "type": "string" },
+        "assignedDepartment": { "type": "string" },
+        "verifiedByUid": { "type": "string" },
+        "verifiedByName": { "type": "string" },
+        "verifiedByRole": { "type": "string" },
+        "verificationRemarks": { "type": "string" },
+        "acknowledgedByName": { "type": "string" },
+        "responderNotes": { "type": "string" },
+        "isDemo": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["incidentCode", "reporterId", "reporterName", "reporterRole", "title", "description", "category", "severity", "status", "visibility", "building", "floor", "room", "zone", "landmark", "indoor", "locationSource", "evidenceCount", "createdAt", "updatedAt"]
+    },
+    "TimelineEvent": {
+      "title": "TimelineEvent",
+      "description": "Audit and lifecycle event for an incident.",
+      "type": "object",
+      "properties": {
+        "incidentId": { "type": "string" },
+        "reporterId": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["campus", "restricted"] },
+        "actorId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["incidentId", "reporterId", "visibility", "actorId", "actorName", "actorRole", "action", "details", "createdAt"]
+    },
+    "LandmarkTag": {
+      "title": "LandmarkTag",
+      "description": "User-tagged detailed campus landmark synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "building": { "type": "string" },
+        "floor": { "type": "string" },
+        "notes": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "mapX": { "type": "number" },
+        "mapY": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["campus", "private"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "name", "category", "building", "floor", "notes", "mapX", "mapY", "visibility", "createdAt", "updatedAt"]
+    },
+    "SharedRoute": {
+      "title": "SharedRoute",
+      "description": "Live safety route and JSON location share payload.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "routeName": { "type": "string" },
+        "shareCode": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["shared", "private"] },
+        "pointsJson": { "type": "string" },
+        "totalDistanceMeters": { "type": "number" },
+        "activeTracking": { "type": "boolean" },
+        "lastLat": { "type": "number" },
+        "lastLng": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "routeName", "shareCode", "visibility", "pointsJson", "totalDistanceMeters", "activeTracking", "createdAt", "updatedAt"]
+    },
+    "CampusNotification": {
+      "title": "CampusNotification",
+      "description": "Real-time campus notification triggered on incident submission and official verification.",
+      "type": "object",
+      "properties": {
+        "incidentId": { "type": "string" },
+        "incidentCode": { "type": "string" },
+        "senderId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "category": { "type": "string" },
+        "severity": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["campus", "restricted"] },
+        "acknowledgedByIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["incidentId", "incidentCode", "senderId", "title", "body", "category", "severity", "targetRole", "visibility", "acknowledgedByIds", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User role, department, and profile customization."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII and recovery settings accessible only to the owner."
+    },
+    "/users/{userId}/alarms/{alarmId}": {
+      "schema": { "$ref": "#/entities/SafetyAlarm" },
+      "description": "User-scheduled safety alarms synced across devices."
+    },
+    "/incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/Incident" },
+      "description": "Real-time campus safety incident records, AI agent outputs, and verification state."
+    },
+    "/incidents/{incidentId}/timeline/{eventId}": {
+      "schema": { "$ref": "#/entities/TimelineEvent" },
+      "description": "Incident lifecycle timeline and audit events."
+    },
+    "/landmarks/{landmarkId}": {
+      "schema": { "$ref": "#/entities/LandmarkTag" },
+      "description": "Detailed campus landmark tags shared on the live campus map."
+    },
+    "/shared_routes/{routeId}": {
+      "schema": { "$ref": "#/entities/SharedRoute" },
+      "description": "Tracked safety walk routes and JSON location shares."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/CampusNotification" },
+      "description": "Real-time synchronized campus notifications across all users and roles."
+    }
+  }
+}
